@@ -1,29 +1,27 @@
 # Core PPTX generation
-python-pptx>=1.0.2
+python-pptx
 
 # Document parsers
-pymupdf>=1.25.0
-python-docx>=1.1.0
+pymupdf
+python-docx
 
 # YouTube transcript extraction
-youtube-transcript-api>=1.0.0
+youtube-transcript-api
 
-# Google Gemini AI
-google-genai>=1.14.0
+# AI Providers (Google Gemini & OpenAI-compatible: OpenRouter, OpenAI, Groq)
+google-genai
+openai
 
-# Web UI
-streamlit>=1.45.0
-
-# Environment & utilities
-python-dotenv>=1.1.0
-Pillow>=11.0.0
-cairosvg>=2.7.0
-
-# Multi-provider LLM support (OpenRouter, OpenAI, Groq)
-openai>=1.0.0
+# Web UI & Data
+streamlit
+pandas
+python-dotenv
+pillow
+cairosvg
 
 # ECE Circuit Recognition, DSP Signal Processing & Evaluation
-opencv-python-headless>=4.10.0
-scipy>=1.14.0
-scikit-learn>=1.5.0
-pytesseract>=0.3.10
+opencv-python-headless
+scipy
+scikit-learn
+matplotlib
+pytesseract
