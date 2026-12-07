@@ -1,118 +1,93 @@
-# 🎨 Context-Aware Multi-Input PPTX Generator
+# ⚡ Multimodal Agentic AI Framework for Electronic Circuit Recognition, Signal Analysis and Automated Technical Presentation Generation
 
-Transform YouTube videos, PDFs, Word documents, and ideas into stunning, professional PowerPoint presentations using Google Gemini AI and OpenAi Compitable LLM api.
+A hybrid neuro-symbolic B.E. Final-Year ECE engineering framework that combines deterministic **OpenCV circuit schematic recognition**, **SciPy/NumPy analytical parameter verification & DSP waveform analysis**, and **PyMuPDF electronic datasheet comparison** with multi-provider LLM orchestration (**Google Gemini, OpenRouter, OpenAI, Groq**) to generate editable PowerPoint presentations (`python-pptx`).
 
-## ✨ Features
+> **📚 Team Knowledge Base & Antigravity History:** See [`docs/PROJECT_KNOWLEDGE_BASE.md`](docs/PROJECT_KNOWLEDGE_BASE.md) and [`docs/ECE_TECHNICAL_DOCUMENTATION.md`](docs/ECE_TECHNICAL_DOCUMENTATION.md) (also Confluence-ready for import).
 
-- 🎬 **YouTube Transcript Extraction** — Paste any YouTube URL; captions are extracted automatically
-- 📄 **Multi-Document Ingestion** — PDF, DOCX, and PPTX files all parsed and unified
-- 🧠 **Gemini-Powered Synthesis** — All content fused into a coherent narrative
-- 🎨 **3 Visual Themes** — Black & White Doodle, Dark Modern Tech, Executive Light
-- 🖼️ **21 Built-in SVG Assets** — 6 character poses + 15 line icons, all vector-sharp
-- 📊 **Native PowerPoint Charts** — Fully editable in PowerPoint/Google Slides
-- 🔄 **Auto-Retry on Failure** — If generated code fails, Gemini fixes and retries
+---
+
+## ✨ Key Capabilities
+
+### ⚡ Deterministic ECE Engineering Modules (`ece_engine/`)
+- **🔌 Circuit Diagram Recognition (`circuit_vision.py`):** OpenCV bilateral denoising, adaptive thresholding, Hough Line wire detection, morphological wire separation, geometric/projection classification (`Resistor`, `Capacitor`, `Inductor`, `Op-Amp`), and optional OCR (`pytesseract`) with annotated bounding-box export.
+- **📐 Engineering Verification & Bode Plots (`circuit_calculator.py`):** Deterministic calculation of cutoff frequency ($f_c$), resonant frequency ($f_0$), Quality Factor ($Q$), Bandwidth ($BW$), Damping Ratio ($\zeta$), and Voltage Gain ($A_v$), plus automated Magnitude/Phase Bode plots and LLM claim verification (`verify_circuit_claims`).
+- **📈 Signal & Waveform DSP (`signal_dsp.py`):** Ingests `.csv` / `.wav` waveforms, runs Hann-windowed FFT with sub-bin parabolic frequency interpolation, computes SNR (dB) & THD (%), applies zero-phase IIR Butterworth digital filters (`lowpass`, `highpass`, `bandpass`), and generates time/frequency plots.
+- **📑 Component Datasheet Comparison (`datasheet_analyzer.py`):** Extracts electrical ratings and tables from IC PDF datasheets (e.g., `LM741` vs `LM358`) and builds side-by-side comparison matrices.
+
+### 🎨 Multimodal Presentation Synthesis (`generator/` & `parsers/`)
+- **🤖 Multi-Provider BYOK AI Support:** Google Gemini (`gemini-3.5-flash`), OpenRouter (`deepseek`, `claude`, `llama`), OpenAI (`gpt-4o`), and Groq/Ollama.
+- **🎬 Multimodal Ingestion:** YouTube transcripts, PDFs, DOCX, PPTX, plus verified ECE plots & tables.
+- **🖼️ 2,453 Vector SVG Assets:** 38 doodle character poses + 2,415 Lucide line icons indexed in `assets/catalog.json`.
+- **📋 Dual Rendering Modes:** Procedural `SlideCanvas` (13 visual layouts + native charts) or Template Infill cloning `.pptx` files in `templates/`.
+
+---
 
 ## 🚀 Quick Start
 
-### 1. Set your API key
-
-Copy `.env.example` to `.env` and add your Gemini API key:
-```bash
-cp .env.example .env
-# Edit .env and replace YOUR_GEMINI_API_KEY_HERE with your actual key
-# Get one free at: https://aistudio.google.com/apikey
-```
-
-### 2. Install dependencies (first time only)
+### 1. Install Dependencies
 
 ```bash
-python3 -m pip install --user --break-system-packages -r requirements.txt
+python3 -m pip install -r requirements.txt
 ```
 
-### 3. Launch the app
+### 2. (Optional) Configure `.env` or Enter Key in UI
+
+Copy `.env.example` to `.env` or paste your Gemini / OpenRouter / OpenAI key directly into the frontend sidebar (BYOK).
+
+### 3. Run the ECE Benchmark & Generate Chapter 7 Figures
+
+```bash
+python3 evaluation/run_benchmark.py
+```
+
+### 4. Launch the Web Application
 
 ```bash
 python3 -m streamlit run app.py
 ```
 
-The app opens at **http://localhost:8501**
+Open **http://localhost:8501** in your browser.
 
 ---
 
 ## 📁 Project Structure
 
-```
+```text
 PPTX_gen/
-├── app.py                      # Streamlit web UI
-├── .env.example                # API key template
-├── requirements.txt            # Python dependencies
-│
-├── assets/
-│   ├── characters/             # 6 black-and-white character SVG poses
-│   │   ├── thinking.svg
-│   │   ├── pointing.svg
-│   │   ├── celebrating.svg
-│   │   ├── confused.svg
-│   │   ├── presenting.svg
-│   │   └── reading.svg
-│   └── icons/                  # 15 minimalist line icons (SVG)
-│       └── brain.svg, database.svg, ...
-│
-├── generator/
-│   ├── theme.py                # Color palettes, typography, layout constants
-│   ├── primitives.py           # Low-level python-pptx drawing functions
-│   ├── slide_builder.py        # High-level SlideCanvas / PresentationDeck API
-│   └── gemini_director.py      # LLM orchestrator — generates + executes slide code
-│
-├── parsers/
-│   ├── youtube_parser.py       # YouTube transcript extractor
-│   └── document_parser.py      # PDF, DOCX, PPTX parsers
-│
-└── utils/
-    └── helpers.py              # Text sanitization, number extraction, paths
+├── app.py                              # Streamlit web UI with ECE engineering tabs
+├── requirements.txt                    # Python dependencies
+├── packages.txt                        # System packages for Streamlit Cloud (libcairo2, tesseract-ocr)
+├── ece_engine/                         # Deterministic ECE modules (OpenCV, SciPy, NumPy, PyMuPDF)
+│   ├── circuit_vision.py
+│   ├── circuit_calculator.py
+│   ├── signal_dsp.py
+│   └── datasheet_analyzer.py
+├── evaluation/                         # Reproducible datasets, benchmarks & Chapter 7 figures
+│   ├── run_benchmark.py
+│   ├── benchmark_results.json
+│   └── figures/
+├── generator/                          # PPTX synthesis, multi-provider routing & verification
+│   ├── unified_director.py
+│   ├── gemini_director.py
+│   ├── slide_builder.py
+│   ├── primitives.py
+│   ├── template_engine.py
+│   └── theme.py
+├── parsers/                            # YouTube & PDF/DOCX/PPTX ingestion
+├── assets/                             # 2,453 vector SVGs + catalog.json
+├── templates/                          # Pre-designed .pptx templates
+└── docs/                               # Knowledge Base & ECE Technical Documentation
 ```
 
 ---
 
-## 🎨 Available Themes
+## 📊 Experimental Benchmark Summary (`evaluation/run_benchmark.py`)
 
-| Theme | Style | Best For |
-|---|---|---|
-| **Black & White Doodle** | Cream bg, charcoal, doodle characters | Casual, educational, viral-style |
-| **Dark Modern Tech** | Deep slate, blue/violet accents | Tech talks, dev presentations |
-| **Executive Light** | Clean white, royal blue | Corporate, investor decks |
-
----
-
-## 🛠️ How It Works
-
-```
-YouTube URLs ──┐
-PDF / DOCX    ──┼──► Unified Ingestion ──► Gemini Synthesis ──► SlideBuilder API ──► .pptx
-PPTX files    ──┘       (parsers/)        (gemini_director)    (slide_builder)
-User Prompt   ──┘
-```
-
-1. **Ingest** — All inputs are converted to clean structured text
-2. **Synthesize** — Gemini reads everything and writes Python code using the SlideBuilder API
-3. **Execute** — The code runs locally to build pixel-perfect slides
-4. **Download** — Click to get a fully editable `.pptx` file
-
----
-
-## 🎯 Slide Components Available to the AI
-
-The AI can build any combination of these per slide:
-
-- `add_hero_heading()` — Full-width title with badge and subtitle
-- `add_character()` — Doodle character (thinking/pointing/celebrating/confused/presenting/reading)
-- `add_bento_cards()` — Grid of styled content cards with icons
-- `add_stat_banner()` — Row of large-number metric callouts
-- `add_bullet_list()` — Styled bullet points
-- `add_comparison()` — Side-by-side comparison layout
-- `add_timeline()` — Horizontal process flow steps
-- `add_quote()` — Large pull-quote callout
-- `add_chart()` — Native editable bar/column/line/pie chart
-- `add_table()` — Styled alternating-row table
-- `add_content_with_image()` — Split text + image layout
-- `add_footer()` — Slide footer with page numbers
+| Module / Metric | Measured Result | Scope |
+| :--- | :--- | :--- |
+| **Circuit Component Accuracy** | **93.75%** | 36 schematics / 96 components ($\sigma \in \{0, 14, 32, 52\}$) |
+| **Weighted Precision / Recall / F1** | **100.0% / 93.75% / 95.83%** | Resistor, Capacitor, Inductor, Op-Amp |
+| **Macro ROC-AUC (OvR)** | **0.8750** | Calibrated deterministic geometric probabilities |
+| **Circuit Calculation MAPE** | **0.00001%** | RC & RLC analytical formulas vs SciPy |
+| **DSP Frequency Estimation Error** | **0.018 Hz** | 12 multi-tone noisy signals via sub-bin FFT |
+| **DSP Mean SNR Gain** | **+14.30 dB** | 4th-order zero-phase Butterworth filtering |

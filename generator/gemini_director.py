@@ -106,7 +106,7 @@ slide = deck.new_slide()
     - Styled table. rows: [[str, str, ...], ...]
 
 12. **slide.add_content_with_image(title, body, image_path="", image_side="right")**
-    - Split layout with text and image. image_path can be an icon name.
+    - Split layout with text and image. `image_path` can be an icon name OR an exact generated PNG path provided in the ECE ANALYSIS section (e.g., circuit diagrams, Bode plots, FFT spectra, waveform plots). Always pass raw strings or full paths verbatim.
 
 13. **slide.add_footer(text="", show_page_number=True, page_number=0)**
     - Subtle footer bar.
@@ -121,12 +121,17 @@ slide = deck.new_slide()
    Alternate between bento cards, stat banners, timelines, comparisons, etc.
 4. **Extract real data** from the source content. Use actual numbers, quotes,
    and facts. Never make up statistics.
-5. **Keep text concise** - maximum 3 lines per card body, 5-7 words per card title.
-6. **Use badges/categories** to organize slides into logical sections.
-7. **Add footers** with page numbers on every slide (except the title slide).
-8. **Create 6-15 slides** depending on content volume.
-9. **First slide** should always be a hero_heading with the presentation title.
-10. **Last slide** should be a summary or key takeaways slide.
+5. **ECE Verification Rule:** Whenever ECE ANALYSIS results (circuit gain,
+   cutoff frequency fc, resonant frequency f0, SNR, THD, dominant frequencies,
+   datasheet tables, or PNG figure paths) are provided in the prompt, use those
+   exact deterministic numbers and embed ALL provided PNG figure paths using
+   `slide.add_content_with_image(...)` and `slide.add_table(...)` / `slide.add_stat_banner(...)`.
+6. **Keep text concise** - maximum 3 lines per card body, 5-7 words per card title.
+7. **Use badges/categories** to organize slides into logical sections.
+8. **Add footers** with page numbers on every slide (except the title slide).
+9. **Create 6-15 slides** depending on content volume.
+10. **First slide** should always be a hero_heading with the presentation title.
+11. **Last slide** should be a summary or key takeaways slide.
 
 ## IMPORTANT RULES
 
@@ -142,14 +147,68 @@ def _build_content_prompt(
     user_prompt: str,
     youtube_data: list[dict] | None = None,
     document_data: list[dict] | None = None,
+    ece_data: dict | None = None,
 ) -> str:
-    """Build the user message combining all source content and instructions."""
+    """Build the user message combining all source content, ECE results, and instructions."""
+    import json
 
     parts: list[str] = []
 
     parts.append("## USER INSTRUCTIONS")
     parts.append(user_prompt if user_prompt else "Create a comprehensive presentation from the provided content.")
     parts.append("")
+
+    if ece_data:
+        parts.append("## VERIFIED ECE ENGINEERING & DSP ANALYSIS RESULTS")
+        parts.append(
+            "IMPORTANT: The metrics below were computed deterministically using OpenCV, NumPy, SciPy, and PyMuPDF. "
+            "Use these exact verified numbers, formulas, and image_path strings in dedicated technical slides."
+        )
+
+        circuit_vis = ece_data.get("circuit_vision")
+        if circuit_vis:
+            parts.append("\n### 1. Circuit Diagram Recognition (OpenCV)")
+            parts.append(f"- Detected Topology: {circuit_vis.get('circuit_type')}")
+            parts.append(f"- Wire Segments Detected: {circuit_vis.get('wire_segments')}")
+            parts.append(f"- Annotated Schematic Image Path (USE IN add_content_with_image): {circuit_vis.get('annotated_image_path')}")
+            comps = circuit_vis.get("components", [])
+            if comps:
+                parts.append("- Identified Components:")
+                for c in comps:
+                    parts.append(
+                        f"  * {c.get('designator')}: {c.get('type')} "
+                        f"(confidence {c.get('confidence', 0)*100:.1f}%"
+                        + (f", OCR value={c.get('extracted_value')}" if c.get("extracted_value") else "")
+                        + ")"
+                    )
+
+        circuit_calc = ece_data.get("circuit_calc")
+        if circuit_calc:
+            parts.append("\n### 2. Deterministic Circuit Parameter Verification & Bode Plot")
+            parts.append(f"- Circuit Model: {circuit_calc.get('circuit_type')}")
+            parts.append(f"- Inputs: {json.dumps(circuit_calc.get('inputs', {}))}")
+            parts.append(f"- Verified Metrics: {json.dumps(circuit_calc.get('metrics', {}))}")
+            parts.append(f"- Equations: {'; '.join(circuit_calc.get('equations', []))}")
+            if circuit_calc.get("bode_plot_path"):
+                parts.append(f"- Bode Plot Image Path (USE IN add_content_with_image): {circuit_calc.get('bode_plot_path')}")
+
+        signal_dsp = ece_data.get("signal_dsp")
+        if signal_dsp:
+            parts.append("\n### 3. Signal & Waveform Analysis (FFT & Butterworth Filtering)")
+            dsp_summary = {k: v for k, v in signal_dsp.items() if k not in ("waveform_plot_path", "fft_plot_path")}
+            parts.append(f"- DSP Metrics: {json.dumps(dsp_summary)}")
+            if signal_dsp.get("waveform_plot_path"):
+                parts.append(f"- Time-Domain Waveform Image Path (USE IN add_content_with_image): {signal_dsp.get('waveform_plot_path')}")
+            if signal_dsp.get("fft_plot_path"):
+                parts.append(f"- FFT Spectrum Image Path (USE IN add_content_with_image): {signal_dsp.get('fft_plot_path')}")
+
+        datasheet_comp = ece_data.get("datasheet_comparison")
+        if datasheet_comp and datasheet_comp.get("comparison_rows"):
+            parts.append("\n### 4. Electronic Component Datasheet Comparison (USE IN add_table)")
+            parts.append(f"- Table Headers: {json.dumps(datasheet_comp.get('headers', []))}")
+            parts.append(f"- Comparison Rows: {json.dumps(datasheet_comp.get('comparison_rows', []))}")
+
+        parts.append("")
 
     if youtube_data:
         parts.append("## YOUTUBE VIDEO TRANSCRIPTS")
@@ -214,6 +273,7 @@ class GeminiDirector:
         document_data: list[dict] | None = None,
         theme: str = "bw_doodle",
         status_callback=None,
+        ece_data: dict | None = None,
     ) -> str:
         """Generate Python code for slide creation.
 
@@ -221,7 +281,7 @@ class GeminiDirector:
         back through MODEL_FALLBACK_CHAIN before giving up.
         Reports real-time status to status_callback if provided.
         """
-        content_prompt = _build_content_prompt(user_prompt, youtube_data, document_data)
+        content_prompt = _build_content_prompt(user_prompt, youtube_data, document_data, ece_data=ece_data)
 
         # Build the full model list to try: requested model first, then fallbacks
         model_queue = [self.model] + [m for m in MODEL_FALLBACK_CHAIN if m != self.model]

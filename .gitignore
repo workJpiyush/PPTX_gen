@@ -22,5 +22,9 @@ sample_output.pptx
 *.pptx
 !templates/*.pptx
 bengali_bhujia_presentation/
+backups/
+evaluation/dataset_circuits/
+evaluation/dataset_signals/
+evaluation/tmp_*/
 streamlit.log
 tmp/

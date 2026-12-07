@@ -977,17 +977,27 @@ class SlideCanvas:
             # Try resolving as icon or character name
             resolved = self._icon_path(image_path) or self._character_path(image_path)
 
+        img_h = img_w * 0.75
         if resolved and os.path.exists(resolved):
-            add_image(self.slide, resolved, img_x, y, img_w, img_w * 0.75)
+            if not resolved.lower().endswith(".svg"):
+                try:
+                    from PIL import Image as PILImage
+                    with PILImage.open(resolved) as im:
+                        pw, ph = im.size
+                        if pw > 0:
+                            img_h = min(4.6, img_w * (ph / float(pw)))
+                except Exception:
+                    pass
+            add_image(self.slide, resolved, img_x, y, img_w, img_h)
         else:
             # Placeholder rectangle
             add_rounded_rect(
-                self.slide, img_x, y, img_w, img_w * 0.75,
+                self.slide, img_x, y, img_w, img_h,
                 fill_color=colors.hex_to_rgb(colors.surface),
                 border_color=colors.hex_to_rgb(colors.border),
             )
 
-        self._cursor_y = y + max(body_h + 0.6, img_w * 0.75) + 0.3
+        self._cursor_y = y + max(body_h + 0.6, img_h) + 0.3
 
     # ----- 13. FOOTER / PAGE NUMBER -------------------------------------
     def add_footer(self, text: str = "", show_page_number: bool = True, page_number: int = 0):

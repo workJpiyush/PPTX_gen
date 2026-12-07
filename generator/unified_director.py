@@ -188,11 +188,14 @@ class UnifiedDirector:
         theme: str = "bw_doodle",
         output_path: str = "output.pptx",
         status_callback=None,
+        ece_data: dict | None = None,
     ) -> dict:
         """Generate Python slide code and build the presentation using SlideCanvas.
-        Includes automatic code repair and robust namespace handling for NameErrors.
+        Includes automatic code repair, technical claim verification, and NameError resilience.
         """
-        content_prompt = _build_content_prompt(user_prompt, youtube_data, document_data)
+        content_prompt = _build_content_prompt(
+            user_prompt, youtube_data, document_data, ece_data=ece_data
+        )
 
         from .slide_builder import PresentationDeck
 
@@ -218,6 +221,17 @@ class UnifiedDirector:
             code = re.sub(r"^```(?:python)?\s*\n", "", raw_code)
             code = re.sub(r"\n```\s*$", "", code)
 
+            # Run deterministic technical verification against generated code if circuit calc exists
+            verification = None
+            if ece_data and ece_data.get("circuit_calc"):
+                from ece_engine.circuit_calculator import verify_circuit_claims
+                verification = verify_circuit_claims(ece_data["circuit_calc"], code)
+                if status_callback:
+                    if verification["verified"]:
+                        status_callback("🔬 Technical Verification Agent: Slide math matches deterministic formulas.")
+                    else:
+                        status_callback(f"⚠️ Technical Verification Warning: {'; '.join(verification['discrepancies'])}")
+
             if status_callback:
                 status_callback("🎨 Rendering PowerPoint shapes, bento cards & vector SVGs...")
 
@@ -239,6 +253,7 @@ class UnifiedDirector:
                     "slide_count": deck.slide_count,
                     "error": None,
                     "code": code,
+                    "verification": verification,
                 }
             except Exception as e:
                 last_error = f"{type(e).__name__}: {e}"
@@ -262,9 +277,12 @@ class UnifiedDirector:
         document_data: list[dict] | None = None,
         output_path: str = "output.pptx",
         status_callback=None,
+        ece_data: dict | None = None,
     ) -> dict:
         """Generate structured JSON and inject it into an existing PowerPoint template."""
-        content_prompt = _build_content_prompt(user_prompt, youtube_data, document_data)
+        content_prompt = _build_content_prompt(
+            user_prompt, youtube_data, document_data, ece_data=ece_data
+        )
         content_prompt += "\n\nMap this content into slides with title, subtitle, and cards."
 
         raw_json = self._call_llm(content_prompt, TEMPLATE_SYSTEM_PROMPT, status_callback=status_callback)
